@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UB2026 tervnezet</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f3efe5;
+      --panel: rgba(255, 251, 245, 0.86);
+      --panel-strong: #fffaf2;
+      --ink: #182126;
+      --muted: #6c756d;
+      --line: rgba(24, 33, 38, 0.12);
+      --accent: #c24d2c;
+      --accent-soft: rgba(194, 77, 44, 0.12);
+      --shadow: 0 20px 50px rgba(55, 40, 23, 0.12);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "IBM Plex Sans", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(194, 77, 44, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(37, 113, 128, 0.12), transparent 24%),
+        linear-gradient(180deg, #f7f3ea 0%, var(--bg) 56%, #ece5d7 100%);
+    }
+
+    .shell {
+      width: min(1400px, calc(100% - 32px));
+      margin: 24px auto 48px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .hero {
+      display: grid;
+      gap: 14px;
+      padding: 28px;
+      border: 1px solid var(--line);
+      border-radius: calc(var(--radius) + 6px);
+      background: linear-gradient(135deg, rgba(255, 250, 242, 0.94), rgba(249, 241, 229, 0.88));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .eyebrow {
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 3vw, 3.2rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 80ch;
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1.6;
+    }
+
+    .hero-actions,
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .button,
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel-strong);
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .button.primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: white;
+    }
+
+    .stats {
+      margin-top: 6px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.52);
+      font-weight: 500;
+    }
+
+    .chip strong {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.95rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel,
+    .sidebar {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .panel {
+      padding: 26px;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      padding: 22px;
+      position: sticky;
+      top: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .sidebar h2,
+    .markdown h2,
+    .markdown h3 {
+      margin: 0;
+      letter-spacing: -0.03em;
+    }
+
+    .sidebar p,
+    .markdown p,
+    .markdown li {
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .sidebar code,
+    .markdown code {
+      font-family: "IBM Plex Mono", monospace;
+      background: rgba(24, 33, 38, 0.06);
+      padding: 0.18rem 0.35rem;
+      border-radius: 8px;
+      font-size: 0.92em;
+    }
+
+    .markdown {
+      display: grid;
+      gap: 18px;
+    }
+
+    .markdown h2 {
+      margin-top: 8px;
+      font-size: 1.45rem;
+    }
+
+    .markdown h3 {
+      font-size: 1.15rem;
+    }
+
+    .markdown table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      display: block;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.52);
+    }
+
+    .markdown thead {
+      background: rgba(24, 33, 38, 0.05);
+    }
+
+    .markdown th,
+    .markdown td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .markdown tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .markdown pre {
+      margin: 0;
+      padding: 16px;
+      overflow: auto;
+      border-radius: 18px;
+      background: #171d22;
+      color: #eff3f5;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    .markdown .mermaid-shell {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.78);
+      overflow-x: auto;
+    }
+
+    .markdown .mermaid {
+      min-width: 1200px;
+    }
+
+    .status {
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .error {
+      color: #8f2f1d;
+      background: rgba(194, 77, 44, 0.1);
+      border-color: rgba(194, 77, 44, 0.22);
+    }
+
+    @media (max-width: 1120px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .shell {
+        width: min(100% - 18px, 1400px);
+        margin-top: 10px;
+      }
+
+      .hero,
+      .panel,
+      .sidebar {
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 1.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="hero">
+      <div class="eyebrow">UB2026 public view</div>
+      <h1>Publikus tervnézet ugyanabból a markdown forrásból</h1>
+      <p>A nézet közvetlenül a <code>UB2026.md</code> fájlt tölti be és rendereli. GitHub Pages-en csak a view publikus, a szerkesztés továbbra is a markdown + sync script workflow-ban marad.</p>
+      <div class="hero-actions">
+        <button class="button primary" id="reloadButton" type="button">Frissítés</button>
+        <a class="button" href="./UB2026.md" target="_blank" rel="noopener noreferrer">Forrás megnyitása</a>
+      </div>
+      <div class="stats" id="stats"></div>
+    </header>
+
+    <div class="layout">
+      <main class="panel">
+        <div id="status" class="status">A forrás betöltése folyamatban...</div>
+        <article id="content" class="markdown" hidden></article>
+      </main>
+
+      <aside class="sidebar">
+        <h2>GitHub Pages</h2>
+        <p>Állítsd a Pages forrást a branch gyökerére, és ez az oldal közvetlenül publikálható lesz.</p>
+        <div class="status">
+          <strong>Ajánlott workflow</strong><br>
+          1. Módosítás a <code>UB2026.md</code>-ben<br>
+          2. <code>python sync_ub2026.py</code><br>
+          3. <code>git commit</code> + <code>git push</code>
+        </div>
+        <div class="status">
+          <strong>Megjegyzés</strong><br>
+          Ha a repo privát, a publikus Pages eléréshez GitHub csomagkorlát is számíthat. Publikus repo esetén ez a legegyszerűbb.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script>
+    const contentEl = document.getElementById('content');
+    const statusEl = document.getElementById('status');
+    const statsEl = document.getElementById('stats');
+    const reloadButton = document.getElementById('reloadButton');
+
+    marked.setOptions({
+      gfm: true,
+      breaks: false,
+      headerIds: true,
+      mangle: false,
+    });
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      theme: 'neutral',
+    });
+
+    function extractStats(markdown) {
+      const lines = markdown.split('\n');
+      const rows = lines.filter((line) => /^\|\s*\d+\s*\|/.test(line));
+      const stageCount = rows.length;
+      let totalDistance = 0;
+      for (const row of rows) {
+        const cells = row.split('|').map((cell) => cell.trim()).filter(Boolean);
+        if (cells.length >= 2) {
+          totalDistance += Number.parseFloat(cells[1]) || 0;
+        }
+      }
+      statsEl.innerHTML = [
+        `<span class="chip"><strong>${stageCount}</strong> szakasz</span>`,
+        `<span class="chip"><strong>${totalDistance.toFixed(1)}</strong> km össztáv</span>`,
+        `<span class="chip"><strong>1</strong> markdown forrás</span>`
+      ].join('');
+    }
+
+    async function renderMermaidBlocks() {
+      const codeBlocks = [...contentEl.querySelectorAll('pre > code.language-mermaid')];
+      let index = 0;
+      for (const block of codeBlocks) {
+        const pre = block.parentElement;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-shell';
+        const host = document.createElement('div');
+        host.className = 'mermaid';
+        host.textContent = block.textContent;
+        wrapper.appendChild(host);
+        pre.replaceWith(wrapper);
+        const id = `mermaid-${index++}`;
+        await mermaid.run({ querySelector: `#${id}` });
+      }
+    }
+
+    async function upgradeMermaidBlocks() {
+      const blocks = [...contentEl.querySelectorAll('pre > code.language-mermaid')];
+      for (let i = 0; i < blocks.length; i += 1) {
+        const block = blocks[i];
+        const pre = block.parentElement;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-shell';
+        const host = document.createElement('div');
+        host.className = 'mermaid';
+        host.id = `mermaid-${i}`;
+        host.textContent = block.textContent;
+        wrapper.appendChild(host);
+        pre.replaceWith(wrapper);
+      }
+      await mermaid.run({ querySelector: '.mermaid' });
+    }
+
+    async function loadView() {
+      statusEl.hidden = false;
+      statusEl.className = 'status';
+      statusEl.textContent = 'A forrás betöltése folyamatban...';
+      contentEl.hidden = true;
+
+      try {
+        const response = await fetch(`./UB2026.md?ts=${Date.now()}`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const markdown = await response.text();
+        extractStats(markdown);
+        contentEl.innerHTML = marked.parse(markdown);
+        await upgradeMermaidBlocks();
+        contentEl.hidden = false;
+        statusEl.hidden = true;
+      } catch (error) {
+        statusEl.hidden = false;
+        statusEl.className = 'status error';
+        statusEl.textContent = `Nem sikerült betölteni a UB2026.md fájlt: ${error.message}`;
+      }
+    }
+
+    reloadButton.addEventListener('click', () => {
+      loadView();
+    });
+
+    loadView();
+  </script>
+</body>
+</html>
