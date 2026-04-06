@@ -123,7 +123,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 320px;
+      grid-template-columns: 1fr;
       gap: 18px;
       align-items: start;
     }
@@ -143,11 +143,7 @@
     }
 
     .sidebar {
-      padding: 22px;
-      position: sticky;
-      top: 18px;
-      display: grid;
-      gap: 14px;
+      display: none;
     }
 
     .sidebar h2,
@@ -233,7 +229,13 @@
     }
 
     .markdown .mermaid {
-      min-width: 1200px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .mermaid svg {
+      width: 100% !important;
+      height: auto !important;
     }
 
     .status {
@@ -283,13 +285,11 @@
   <div class="shell">
     <header class="hero">
       <div class="eyebrow">UB2026 public view</div>
-      <h1>Publikus tervnézet ugyanabból a markdown forrásból</h1>
-      <p>A nézet közvetlenül a <code>UB2026.md</code> fájlt tölti be és rendereli. GitHub Pages-en csak a view publikus, a szerkesztés továbbra is a markdown + sync script workflow-ban marad.</p>
+      <h1>Egy kor mind felett</h1>
+      <div id="updated" class="status">Updated: —</div>
       <div class="hero-actions">
-        <button class="button primary" id="reloadButton" type="button">Frissítés</button>
-        <a class="button" href="./UB2026.md" target="_blank" rel="noopener noreferrer">Forrás megnyitása</a>
+        <a class="button" href="https://github.com/Zs0Zs0/UB2026/edit/main/UB2026.md" target="_blank" rel="noopener noreferrer">Edit on GitHub</a>
       </div>
-      <div class="stats" id="stats"></div>
     </header>
 
     <div class="layout">
@@ -299,18 +299,7 @@
       </main>
 
       <aside class="sidebar">
-        <h2>GitHub Pages</h2>
-        <p>Állítsd a Pages forrást a branch gyökerére, és ez az oldal közvetlenül publikálható lesz.</p>
-        <div class="status">
-          <strong>Ajánlott workflow</strong><br>
-          1. Módosítás a <code>UB2026.md</code>-ben<br>
-          2. <code>python sync_ub2026.py</code><br>
-          3. <code>git commit</code> + <code>git push</code>
-        </div>
-        <div class="status">
-          <strong>Megjegyzés</strong><br>
-          Ha a repo privát, a publikus Pages eléréshez GitHub csomagkorlát is számíthat. Publikus repo esetén ez a legegyszerűbb.
-        </div>
+        <div class="status" style="text-align:center">Publikus nézet</div>
       </aside>
     </div>
   </div>
@@ -320,8 +309,7 @@
   <script>
     const contentEl = document.getElementById('content');
     const statusEl = document.getElementById('status');
-    const statsEl = document.getElementById('stats');
-    const reloadButton = document.getElementById('reloadButton');
+    const updatedEl = document.getElementById('updated');
 
     marked.setOptions({
       gfm: true,
@@ -334,24 +322,12 @@
       startOnLoad: false,
       securityLevel: 'loose',
       theme: 'neutral',
+      gantt: { useWidth: true }
     });
 
     function extractStats(markdown) {
-      const lines = markdown.split('\n');
-      const rows = lines.filter((line) => /^\|\s*\d+\s*\|/.test(line));
-      const stageCount = rows.length;
-      let totalDistance = 0;
-      for (const row of rows) {
-        const cells = row.split('|').map((cell) => cell.trim()).filter(Boolean);
-        if (cells.length >= 2) {
-          totalDistance += Number.parseFloat(cells[1]) || 0;
-        }
-      }
-      statsEl.innerHTML = [
-        `<span class="chip"><strong>${stageCount}</strong> szakasz</span>`,
-        `<span class="chip"><strong>${totalDistance.toFixed(1)}</strong> km össztáv</span>`,
-        `<span class="chip"><strong>1</strong> markdown forrás</span>`
-      ].join('');
+      // kept for potential future use; currently not shown in the public view
+      return;
     }
 
     async function renderMermaidBlocks() {
@@ -399,12 +375,78 @@
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
         }
+        // set updated timestamp from the response if available
+        const lm = response.headers.get('last-modified');
+        try {
+          if (lm) {
+            const d = new Date(lm);
+            updatedEl.textContent = `Updated: ${d.toLocaleString('hu-HU', { dateStyle: 'medium', timeStyle: 'short' })}`;
+          } else {
+            updatedEl.textContent = `Updated: ${new Date().toLocaleString('hu-HU', { dateStyle: 'medium', timeStyle: 'short' })}`;
+          }
+        } catch (e) {
+          updatedEl.textContent = `Updated: ${new Date().toLocaleString('hu-HU')}`;
+        }
 
         const markdown = await response.text();
-        extractStats(markdown);
-        contentEl.innerHTML = marked.parse(markdown);
-        await upgradeMermaidBlocks();
-        contentEl.hidden = false;
+        // Render only the Gantt mermaid block for the public view.
+        // Find mermaid code blocks in the parsed markdown that contain the gantt chart
+        // (look for 'gantt' or the 'section SZAKASZOK' marker) and inject only those.
+        const parsed = marked.parse(markdown);
+        const tmp = document.createElement('div');
+        tmp.innerHTML = parsed;
+
+        // Collect matching mermaid code blocks from the parsed HTML
+        const matching = [];
+        const codeBlocks = tmp.querySelectorAll('pre > code.language-mermaid');
+        for (const cb of codeBlocks) {
+          const text = cb.textContent || '';
+          if (/\bgantt\b/i.test(text) || /section\s+SZAKASZOK/i.test(text)) {
+            // create a small wrapper containing only this mermaid block
+            const wrapper = document.createElement('div');
+            wrapper.className = 'markdown';
+            const shell = document.createElement('div');
+            shell.className = 'mermaid-shell';
+            const hostPre = document.createElement('pre');
+            const hostCode = document.createElement('code');
+            hostCode.className = 'language-mermaid';
+            hostCode.textContent = text;
+            hostPre.appendChild(hostCode);
+            shell.appendChild(hostPre);
+            wrapper.appendChild(shell);
+            matching.push(wrapper);
+          }
+        }
+
+        // Helper: append the selected table lines (13-35) from the raw markdown
+        function appendSelectedTable(md) {
+          const lines = md.split('\n');
+          const slice = lines.slice(12, 35).join('\n'); // lines 13..35 (1-based)
+          if (slice.trim()) {
+            const tableHtml = marked.parse(slice);
+            const wrapper = document.createElement('div');
+            wrapper.className = 'markdown';
+            wrapper.innerHTML = tableHtml;
+            contentEl.appendChild(wrapper);
+          }
+        }
+
+        // If we found matches, render only them; otherwise fall back to full document
+        if (matching.length > 0) {
+          contentEl.innerHTML = '';
+          for (const node of matching) contentEl.appendChild(node);
+          await upgradeMermaidBlocks();
+          // then append the selected table from the markdown under the gantt
+          appendSelectedTable(markdown);
+          contentEl.hidden = false;
+          statusEl.hidden = true;
+        } else {
+          // fallback: render full document, but ensure the selected table is visible
+          contentEl.innerHTML = parsed;
+          await upgradeMermaidBlocks();
+          // the full document already contains the table, so nothing extra to do
+          contentEl.hidden = false;
+        }
         statusEl.hidden = true;
       } catch (error) {
         statusEl.hidden = false;
@@ -413,9 +455,7 @@
       }
     }
 
-    reloadButton.addEventListener('click', () => {
-      loadView();
-    });
+    // no reload button in the public view
 
     loadView();
   </script>
